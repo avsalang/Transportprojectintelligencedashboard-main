@@ -18,6 +18,13 @@ export const router = createHashRouter([
       { path: 'recipient-profile', Component: CRSRecipientProfile },
       { path: 'un-decade', Component: CRSDecade },
       { path: 'themes', Component: ThemeExplorer },
+      {
+        path: 'climate-finance',
+        lazy: async () => {
+          const { ClimateFinance } = await import('./pages/ClimateFinance');
+          return { Component: ClimateFinance };
+        },
+      },
       { path: 'about', Component: About },
     ],
   },

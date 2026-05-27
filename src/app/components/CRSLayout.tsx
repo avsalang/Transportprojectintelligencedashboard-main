@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: '/recipient-profile', label: 'Recipient Profile', exact: false },
   { to: '/un-decade', label: 'UN Decade', exact: false },
   { to: '/themes', label: 'Themes', exact: false },
+  { to: '/climate-finance', label: 'Climate Finance', exact: false },
   { to: '/about', label: 'About', exact: false },
 ];
 

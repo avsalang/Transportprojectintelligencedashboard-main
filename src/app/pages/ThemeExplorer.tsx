@@ -47,6 +47,8 @@ type ThemeFilters = { yearMin: number; yearMax: number; donor: string; recipient
 type ThemeFilterState = Record<ThemeId, ThemeFilters>;
 type FilterOption = { value: string; label: string; amount: number; count: number };
 type ThemeRecordListItem = ThemeRecord & { rowKey: string; themeLabels: string[]; themeColors: string[]; allTags: string[] };
+type ThemeSankeyNodeRole = 'donor' | 'subtag' | 'recipient';
+type ThemeSankeySelection = { name: string; role: ThemeSankeyNodeRole } | null;
 
 const THEME_IDS = THEME_SUMMARIES.map((theme) => theme.id as ThemeId);
 
@@ -267,6 +269,40 @@ function buildTechnologyEnablerSankey(records: ThemeRecord[], measure: BasisMeas
   return { nodes, links };
 }
 
+function topThemeEntitySet(records: ThemeRecord[], measure: BasisMeasure, key: 'donor' | 'recipient', limit: number) {
+  const totals = new Map<string, number>();
+  const unknownLabel = key === 'donor' ? 'Unknown donor' : 'Unknown recipient';
+  records.forEach((record) => {
+    const amount = amountFor(record, measure);
+    if (!record.tags.length || amount <= 0) return;
+    const label = record[key] || unknownLabel;
+    totals.set(label, (totals.get(label) ?? 0) + amount / record.tags.length);
+  });
+  return new Set([...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([label]) => label));
+}
+
+function filterThemeSankeyRecords(records: ThemeRecord[], measure: BasisMeasure, selection: ThemeSankeySelection) {
+  if (!selection) return records;
+
+  if (selection.role === 'donor') {
+    const topDonors = topThemeEntitySet(records, measure, 'donor', 8);
+    return records.filter((record) => {
+      const donor = record.donor || 'Unknown donor';
+      return selection.name === 'Other donors' ? !topDonors.has(donor) : donor === selection.name;
+    });
+  }
+
+  if (selection.role === 'recipient') {
+    const topRecipients = topThemeEntitySet(records, measure, 'recipient', 10);
+    return records.filter((record) => {
+      const recipient = record.recipient || 'Unknown recipient';
+      return selection.name === 'Other recipients' ? !topRecipients.has(recipient) : recipient === selection.name;
+    });
+  }
+
+  return records.filter((record) => record.tags.includes(selection.name));
+}
+
 function getHoverCoordinate(entry: any, type: 'node' | 'link') {
   if (type === 'node') {
     return { x: entry.x + entry.width / 2, y: entry.y + entry.height / 2 };
@@ -301,7 +337,7 @@ function buildSankeyHoverState(entry: any, type: 'node' | 'link', measureLabel: 
 }
 
 function SankeyNode(props: any) {
-  const { x, y, width, height, payload, ...rest } = props;
+  const { x, y, width, height, payload, onSelect, isActive, ...rest } = props;
   const role = payload?.role;
   const isDonor = role === 'donor';
   const isSubtag = role === 'subtag';
@@ -311,8 +347,18 @@ function SankeyNode(props: any) {
   const lines = wrapTickLabel(payload?.name ?? '', labelWidth);
 
   return (
-    <g {...rest}>
-      <rect x={x} y={y} width={width} height={height} fill={payload?.color ?? SUBTAG_COLOR} fillOpacity={0.9} rx={3} />
+    <g {...rest} onClick={() => onSelect?.(payload)} style={{ cursor: 'pointer' }}>
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        fill={payload?.color ?? SUBTAG_COLOR}
+        fillOpacity={0.9}
+        stroke={isActive ? '#0F172A' : 'transparent'}
+        strokeWidth={isActive ? 1.5 : 0}
+        rx={3}
+      />
       <text
         x={labelX}
         y={y + height / 2}
@@ -389,10 +435,29 @@ function estimateThemeSankeyHeight(nodes: ThemeSankeyData['nodes']) {
   return Math.max(700, columnHeight('donor'), columnHeight('subtag'), columnHeight('recipient'));
 }
 
-function TechnologyEnablerSankey({ data, theme, measure }: { data: ThemeSankeyData; theme: ThemeSummary; measure: BasisMeasure }) {
+function TechnologyEnablerSankey({
+  data,
+  theme,
+  measure,
+  records,
+}: {
+  data: ThemeSankeyData;
+  theme: ThemeSummary;
+  measure: BasisMeasure;
+  records: ThemeRecord[];
+}) {
   const [hoveredItem, setHoveredItem] = useState<{ x: number; y: number; title: string; value: string; subtitle: string } | null>(null);
+  const [selectedNode, setSelectedNode] = useState<ThemeSankeySelection>(null);
   const activeMeasure = measureCopy(measure);
-  const nodes = data.nodes.map((node, index) => ({
+  const activeRecords = useMemo(
+    () => filterThemeSankeyRecords(records, measure, selectedNode),
+    [measure, records, selectedNode],
+  );
+  const activeData = useMemo(
+    () => selectedNode ? buildTechnologyEnablerSankey(activeRecords, measure) : data,
+    [activeRecords, data, measure, selectedNode],
+  );
+  const nodes = activeData.nodes.map((node, index) => ({
     ...node,
     color:
       node.role === 'donor'
@@ -403,7 +468,7 @@ function TechnologyEnablerSankey({ data, theme, measure }: { data: ThemeSankeyDa
   }));
   const coloredData = {
     nodes,
-    links: data.links.map((link) => ({
+    links: activeData.links.map((link) => ({
       ...link,
       flowType: link.flowType ? normalizeFlowType(link.flowType) : undefined,
       color: link.flowType ? getFlowTypeColor(link.flowType) : nodes[link.source]?.color ?? SUBTAG_COLOR,
@@ -414,6 +479,17 @@ function TechnologyEnablerSankey({ data, theme, measure }: { data: ThemeSankeyDa
     () => getFlowLegendItems(coloredData.links.map((link) => link.flowType)),
     [coloredData.links],
   );
+  const handleNodeSelect = (node?: ThemeSankeyData['nodes'][number]) => {
+    if (!node?.name || !node.role) return;
+    setSelectedNode((current) => current?.name === node.name && current.role === node.role ? null : { name: node.name, role: node.role });
+  };
+  const nodeRenderer = (props: any) => (
+    <SankeyNode
+      {...props}
+      onSelect={handleNodeSelect}
+      isActive={Boolean(selectedNode && selectedNode.name === props.payload?.name && selectedNode.role === props.payload?.role)}
+    />
+  );
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -421,6 +497,15 @@ function TechnologyEnablerSankey({ data, theme, measure }: { data: ThemeSankeyDa
       <p className="mb-4 text-sm text-slate-500">
         Donor to {theme.shortLabel.toLowerCase()} subtheme to recipient. If a project has multiple subthemes under this theme, its {activeMeasure.singular} value is allocated evenly across those subthemes to avoid double counting.
       </p>
+      {selectedNode ? (
+        <button
+          type="button"
+          onClick={() => setSelectedNode(null)}
+          className="mb-4 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100"
+        >
+          Showing {selectedNode.role === 'subtag' ? 'subtheme' : selectedNode.role}: {selectedNode.name} | Clear
+        </button>
+      ) : null}
       {flowLegendItems.length ? (
         <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
           <div className="mb-1 text-[10px] font-medium text-slate-400">Recipient-link colors: flow type</div>
@@ -443,7 +528,7 @@ function TechnologyEnablerSankey({ data, theme, measure }: { data: ThemeSankeyDa
               nodeWidth={14}
               sort={false}
               margin={{ top: 28, right: 260, left: 250, bottom: 28 }}
-              node={<SankeyNode />}
+              node={nodeRenderer}
               link={<SankeyLink />}
               onMouseEnter={(entry: any, type: 'node' | 'link') => setHoveredItem(buildSankeyHoverState(entry, type, activeMeasure.lower))}
               onMouseLeave={() => setHoveredItem(null)}
@@ -649,7 +734,7 @@ function ThemeSection({ theme, records, filters, measure }: { theme: ThemeSummar
         />
       </div>
 
-      {sankeyData.links.length > 0 && <TechnologyEnablerSankey data={sankeyData} theme={theme} measure={measure} />}
+      {sankeyData.links.length > 0 && <TechnologyEnablerSankey data={sankeyData} theme={theme} measure={measure} records={themeRecords} />}
     </section>
   );
 }
