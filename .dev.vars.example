@@ -1,0 +1,10 @@
+OPENAI_API_KEY=
+ALLOWED_ORIGINS=http://localhost:4173,http://localhost:5173,https://YOUR-GITHUB-USERNAME.github.io
+ANALYST_DATA_URL=http://localhost:4173/data/analyst-mart.json
+ANALYST_SCHEMA_URL=http://localhost:4173/data/analyst-schema.json
+OPENAI_MODEL=gpt-4.1-mini
+OPENAI_MAX_OUTPUT_TOKENS=700
+OPENAI_PLANNER_MAX_OUTPUT_TOKENS=500
+RATE_LIMIT_PER_MINUTE=20
+# Set AI_DISABLED=true to test the deterministic query engine with no OpenAI call.
+AI_DISABLED=false

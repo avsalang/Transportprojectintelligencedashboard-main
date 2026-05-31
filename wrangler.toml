@@ -1,0 +1,12 @@
+name = "ato-dashboard-analyst"
+main = "workers/analyst-chat-worker.js"
+compatibility_date = "2026-05-30"
+
+[vars]
+ALLOWED_ORIGINS = "http://localhost:4173,http://localhost:5173,https://avsalang.github.io"
+ANALYST_DATA_URL = "https://avsalang.github.io/Transportprojectintelligencedashboard-main/data/analyst-mart.json"
+ANALYST_SCHEMA_URL = "https://avsalang.github.io/Transportprojectintelligencedashboard-main/data/analyst-schema.json"
+OPENAI_MODEL = "gpt-4.1-mini"
+OPENAI_MAX_OUTPUT_TOKENS = "700"
+OPENAI_PLANNER_MAX_OUTPUT_TOKENS = "500"
+RATE_LIMIT_PER_MINUTE = "20"

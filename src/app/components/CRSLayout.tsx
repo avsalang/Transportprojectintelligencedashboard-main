@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { CRSFilterProvider } from '../context/CRSFilterContext';
+import { DataAnalystChat } from './DataAnalystChat';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Regional Overview', exact: true },
@@ -126,6 +127,7 @@ export function CRSLayout() {
           </div>
         </main>
       </div>
+      <DataAnalystChat />
     </CRSFilterProvider>
   );
 }

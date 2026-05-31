@@ -37,6 +37,8 @@ jobs:
 
       - name: Build app
         run: npm run build
+        env:
+          VITE_ANALYST_API_URL: ${{ vars.VITE_ANALYST_API_URL }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

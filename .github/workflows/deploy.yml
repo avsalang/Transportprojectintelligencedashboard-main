@@ -35,6 +35,8 @@ jobs:
 
       - name: Build app
         run: npm run build
+        env:
+          VITE_ANALYST_API_URL: ${{ vars.VITE_ANALYST_API_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

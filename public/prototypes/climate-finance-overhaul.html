@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Climate Finance Prototype | ATO Dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --navy: #002147;
+      --blue: #2563eb;
+      --green: #10b981;
+      --teal: #0f766e;
+      --amber: #f59e0b;
+      --violet: #8b5cf6;
+      --pink: #db2777;
+      --sky: #0ea5e9;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --line: #d8e2ee;
+      --soft-line: #e8eef6;
+      --text: #0f172a;
+      --muted: #536b8a;
+      --muted-2: #7b8ca5;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 1px 8px rgba(15, 23, 42, 0.04);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.42;
+    }
+    a { color: #1d4ed8; }
+    button, select { font: inherit; }
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 240px;
+      flex: 0 0 240px;
+      background: var(--navy);
+      color: #fff;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .side-title {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: rgba(191, 219, 254, 0.72);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .nav { display: grid; gap: 5px; padding: 14px 12px; }
+    .nav a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 40px;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: rgba(219, 234, 254, 0.68);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .nav a.active { color: #fff; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.1); }
+    .main { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid #d6dee8;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      backdrop-filter: blur(8px);
+      padding: 12px 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 20px; min-width: 0; }
+    .brand img { width: 192px; height: 64px; object-fit: contain; flex: 0 0 auto; }
+    .brand-title { margin: 0; font-size: 18px; line-height: 1.2; font-weight: 700; letter-spacing: 0; }
+    .brand-subtitle { margin: 4px 0 0; color: #64748b; font-size: 13px; font-style: italic; }
+    .content { padding: 24px; }
+    .page { max-width: 1440px; margin: 0 auto; display: grid; gap: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+    .intro { padding: 22px 24px; }
+    .intro-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.75fr); gap: 24px; align-items: start; }
+    h1 { margin: 0 0 10px; font-size: 22px; line-height: 1.2; font-weight: 750; letter-spacing: 0; }
+    h2 { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: 0; }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .eyebrow { color: var(--muted); font-size: 12px; font-weight: 750; }
+    .method-note {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px;
+      color: #415979;
+      font-size: 13px;
+    }
+    .method-note strong { display: block; color: var(--text); margin-bottom: 5px; }
+    .filters { padding: 16px; }
+    .filter-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .reset {
+      border: 1px solid #d8e1ec;
+      color: #536b8a;
+      background: #fff;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .preset {
+      border: 1px solid #cfe0f2;
+      background: #f8fbff;
+      color: #31527a;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .preset.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.7fr 1.35fr 1.5fr 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .filter-field { min-width: 0; position: relative; }
+    .filter-field.region { grid-column: span 2; }
+    .filter-label { display: block; color: #536b8a; font-size: 13px; font-weight: 750; margin: 0 0 7px; }
+    .year-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end; }
+    .year-pair span { color: #a0aec0; padding-bottom: 10px; }
+    .selectlike, .year-select {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid #d9e2ef;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      color: #0f274d;
+      padding: 10px 13px;
+      font-weight: 650;
+    }
+    .selectlike {
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .selectlike .value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chev { color: #91a4bc; flex: 0 0 auto; }
+    .dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 30;
+      width: min(380px, 94vw);
+      max-height: 330px;
+      overflow: auto;
+      display: none;
+      background: #fff;
+      border: 1px solid #d8e2ef;
+      border-radius: 10px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.15);
+      padding: 8px;
+    }
+    .filter-field.open .dropdown { display: block; }
+    .drop-actions { display: flex; gap: 8px; margin-bottom: 6px; }
+    .drop-actions button {
+      border: 0;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .check-row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr);
+      gap: 9px;
+      align-items: start;
+      padding: 8px 7px;
+      color: #405674;
+      font-size: 13px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .check-row:hover { background: #f3f7fb; }
+    .check-row input { width: 15px; height: 15px; margin-top: 1px; }
+    .filter-foot { margin-top: 12px; color: #637895; font-size: 13px; }
+    .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+    .kpi { padding: 18px; min-height: 118px; }
+    .kpi .label { color: #466486; font-size: 14px; margin-bottom: 10px; }
+    .kpi .value { color: #020617; font-size: 27px; line-height: 1.1; font-weight: 780; letter-spacing: 0; }
+    .kpi .sub { color: #536b8a; font-size: 13px; margin-top: 8px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr); gap: 18px; }
+    .grid-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .figure { padding: 18px; min-width: 0; }
+    .figure-head { display: flex; justify-content: space-between; gap: 18px; align-items: start; margin-bottom: 12px; }
+    .figure-title { display: grid; gap: 4px; }
+    .figure-sub { color: var(--muted); font-size: 13px; }
+    .plot { width: 100%; height: 360px; }
+    .plot.tall { height: 430px; }
+    .matrix { display: grid; grid-template-columns: 120px repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .matrix > div { border-radius: 8px; padding: 12px; min-height: 88px; border: 1px solid #e1e8f2; }
+    .matrix .head { background: #f8fafc; color: #52677f; font-size: 12px; font-weight: 750; min-height: auto; }
+    .matrix .rowhead { background: #f8fafc; color: #52677f; font-size: 12px; font-weight: 750; display: flex; align-items: center; }
+    .matrix .cell { background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(16, 185, 129, 0.08)); }
+    .matrix .cell strong { display: block; font-size: 23px; line-height: 1.1; margin-bottom: 6px; }
+    .matrix .cell span { color: #64748b; font-size: 12px; }
+    .heatmap { display: grid; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .heat-row { display: grid; grid-template-columns: 190px repeat(5, minmax(110px, 1fr)); gap: 6px; min-width: 820px; }
+    .heat-head, .heat-label, .heat-cell { border-radius: 7px; border: 1px solid #e2e8f0; padding: 8px; font-size: 12px; }
+    .heat-head { background: #f8fafc; color: #52677f; font-weight: 750; }
+    .heat-label { color: #334155; font-weight: 750; background: #fff; }
+    .heat-cell { color: #0f172a; min-height: 42px; display: flex; align-items: center; justify-content: flex-end; font-weight: 750; }
+    .sankey-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+    .segmented { display: inline-flex; background: #f1f5f9; border: 1px solid #dde7f2; border-radius: 9px; padding: 4px; gap: 4px; }
+    .segmented button {
+      border: 0;
+      background: transparent;
+      border-radius: 7px;
+      color: #52677f;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .segmented button.active { background: #0f172a; color: #fff; }
+    .sankey-active {
+      display: none;
+      border: 1px solid #b7e3d4;
+      background: #ecfdf5;
+      color: #047857;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .sankey-active.show { display: inline-flex; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; color: #526982; font-size: 12px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .swatch { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .flow-wrap { width: 100%; overflow-x: auto; }
+    .flow-svg { width: 100%; min-width: 1060px; height: auto; display: block; }
+    .flow { fill: none; stroke-linecap: round; opacity: 0.36; cursor: pointer; }
+    .flow:hover { opacity: 0.62; }
+    .node { cursor: pointer; }
+    .node rect { rx: 4; }
+    .node text {
+      font-size: 11px;
+      fill: #334155;
+      paint-order: stroke;
+      stroke: #fff;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
+    .node.active rect { stroke: #0f172a; stroke-width: 2; }
+    .tooltip {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(12px, -50%);
+      background: #fff;
+      border: 1px solid #d8e2ef;
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      padding: 9px 10px;
+      color: #334155;
+      max-width: 280px;
+      font-size: 12px;
+    }
+    .tooltip.show { opacity: 1; }
+    .tooltip strong { display: block; color: #0f172a; font-size: 13px; margin-bottom: 4px; }
+    .caveats { padding: 18px; }
+    .caveat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .caveat { border: 1px solid #e2e8f0; border-radius: 8px; padding: 13px; background: #f8fafc; color: #405674; font-size: 13px; }
+    .caveat strong { display: block; color: #0f172a; margin-bottom: 5px; }
+
+    @media (max-width: 1120px) {
+      .shell { display: block; }
+      .sidebar { width: 100%; }
+      .nav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
+      .topbar { position: static; }
+      .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-field.region { grid-column: span 2; }
+      .intro-grid, .grid-2, .grid-even { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .content { padding: 14px; }
+      .brand { align-items: flex-start; gap: 10px; }
+      .brand img { width: 130px; height: 46px; }
+      .brand-title { font-size: 15px; }
+      .brand-subtitle { font-size: 12px; }
+      .filter-grid, .kpis, .caveat-grid { grid-template-columns: 1fr; }
+      .filter-field.region { grid-column: auto; }
+      .figure-head { display: grid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="side-title">Navigation</div>
+      <nav class="nav" aria-label="Prototype navigation">
+        <a href="#">Regional Overview</a>
+        <a href="#">Donor Profile</a>
+        <a href="#">Recipient Profile</a>
+        <a href="#">UN Decade</a>
+        <a href="#">Themes</a>
+        <a href="#" class="active">Climate Finance <span>&rsaquo;</span></a>
+        <a href="#">About</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="brand">
+          <img src="../ato-observatory-logo.svg" alt="Asia and the Pacific Transport Observatory Logo" />
+          <div>
+            <p class="brand-title">Asia and the Pacific Transport Development Finance Explorer</p>
+            <p class="brand-subtitle">Tracking finance for low-carbon, resilient, safe, and inclusive transport</p>
+          </div>
+        </div>
+      </header>
+      <section class="content">
+        <div class="page">
+          <section class="card intro">
+            <div class="intro-grid">
+              <div>
+                <h1>Climate Finance</h1>
+                <p class="muted">A prototype overhaul that starts with the full CPI climate finance landscape, then quickly narrows to the transport story: how much is being financed, which transport sub-sectors dominate, who finances them, and whether flows are public/private or domestic/international.</p>
+                <p class="muted small" style="margin-top:10px">Source: <a href="https://www.climatepolicyinitiative.org/resources/data-visualizations/global-landscape-of-climate-finance-data-dashboard/" target="_blank" rel="noopener noreferrer">Climate Policy Initiative Global Landscape of Climate Finance Data Dashboard</a>.</p>
+              </div>
+              <div class="method-note">
+                <strong>How to read this tab</strong>
+                Values are USD billions and represent CPI climate finance commitments or investment flows, not OECD CRS disbursements. The view is limited to destination regions in Central Asia &amp; Eastern Europe, East Asia &amp; Pacific, and South Asia. China-classified flows are large, so the China toggle is included to keep the regional story honest.
+              </div>
+            </div>
+          </section>
+
+          <section class="card filters" aria-label="Filters">
+            <div class="filter-head">
+              <p class="eyebrow">Filters</p>
+              <button class="reset" id="resetFilters" type="button">&times; Reset</button>
+            </div>
+            <div class="preset-row" id="presetRow"></div>
+            <div class="filter-grid" id="filterGrid"></div>
+            <p class="filter-foot">Prototype controls use the same data dimensions planned for the app: year, region, sector, sub-sector, objective, source type, flow geography, and instrument.</p>
+          </section>
+
+          <section class="kpis" id="kpiRow"></section>
+
+          <section class="grid-2">
+            <article class="card figure">
+              <div class="figure-head">
+                <div class="figure-title"><h2>1. Asia Climate Finance Trend</h2><p class="figure-sub">Annual finance by sector, with transport shown in green.</p></div>
+              </div>
+              <div id="trendChart" class="plot" role="img" aria-label="Asia climate finance trend"></div>
+            </article>
+            <article class="card figure">
+              <div class="figure-head"><div class="figure-title"><h2>2. Finance Type Matrix</h2><p class="figure-sub">Public/private crossed with domestic/international finance.</p></div></div>
+              <div id="matrix" class="matrix"></div>
+            </article>
+          </section>
+
+          <section class="grid-even">
+            <article class="card figure">
+              <div class="figure-head"><div class="figure-title"><h2>3. Sector Ranking</h2><p class="figure-sub">Largest sectors in the current selection.</p></div></div>
+              <div id="sectorRanking" class="plot tall" role="img" aria-label="Sector ranking"></div>
+            </article>
+            <article class="card figure">
+              <div class="figure-head"><div class="figure-title"><h2>4. Region Composition</h2><p class="figure-sub">Sector mix by destination region.</p></div></div>
+              <div id="regionChart" class="plot tall" role="img" aria-label="Region composition"></div>
+            </article>
+          </section>
+
+          <section class="grid-even">
+            <article class="card figure">
+              <div class="figure-head"><div class="figure-title"><h2>5. Transport Sub-Sectors</h2><p class="figure-sub">The transport story by CPI sub-sector definition.</p></div></div>
+              <div id="subsectorChart" class="plot tall" role="img" aria-label="Transport sub-sector breakdown"></div>
+            </article>
+            <article class="card figure">
+              <div class="figure-head"><div class="figure-title"><h2>6. Transport Instrument Mix</h2><p class="figure-sub">Top instruments within the main transport sub-sectors.</p></div></div>
+              <div class="heatmap" id="heatmap"></div>
+            </article>
+          </section>
+
+          <section class="card figure">
+            <div class="figure-head">
+              <div class="figure-title"><h2>7. Finance Flow Structure</h2><p class="figure-sub" id="flowSubtitle">Institution subtype to instrument to sector. Select a single sector to see sub-sectors.</p></div>
+              <div class="sankey-tools">
+                <button class="sankey-active" id="flowActive" type="button"></button>
+                <div class="segmented" aria-label="Flow link coloring">
+                  <button type="button" data-color-mode="sourceType" class="active">Public/private</button>
+                  <button type="button" data-color-mode="geography">Domestic/international</button>
+                </div>
+              </div>
+            </div>
+            <div class="legend" id="flowLegend" style="margin-bottom:10px"></div>
+            <div class="flow-wrap"><svg id="flowChart" class="flow-svg" viewBox="0 0 1280 610" role="img" aria-label="Finance flow structure"></svg></div>
+          </section>
+
+          <section class="card caveats">
+            <h2>Methodology and Caveats</h2>
+            <div class="caveat-grid">
+              <div class="caveat"><strong>Commitments, not full disbursement tracking</strong>CPI uses commitments and investment flows because disbursement data are not consistently available across actor types.</div>
+              <div class="caveat"><strong>Broader than development finance</strong>This includes domestic and private climate finance, so it should not be read as an OECD CRS or MDB-only view.</div>
+              <div class="caveat"><strong>Transport needs interpretation</strong>Private road transport includes EV-related investment in CPI methodology. It should not be presented as conventional road construction.</div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="tooltip" id="tooltip"></div>
+
+  <script src="./climate-finance-overhaul-data.js"></script>
+  <script>
+    const payload = window.CLIMATE_FINANCE_PROTOTYPE_DATA;
+    const records = payload.records.map(row => Object.fromEntries(payload.fields.map((field, index) => [field, row[index]])));
+    const YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023];
+    const REGIONS = ['Central Asia & Eastern Europe', 'East Asia & Pacific', 'South Asia'];
+    const color = {
+      sector: {
+        'Energy systems': '#2563EB',
+        'Transport': '#10B981',
+        'Buildings & infrastructure': '#F59E0B',
+        'Water & wastewater': '#0EA5E9',
+        'Others & Cross-sectoral': '#8B5CF6',
+        'Industry': '#DB2777',
+        'Agriculture, Forestry, Other land uses and Fisheries': '#65A30D',
+        'Waste': '#475569',
+        'Unknown': '#94A3B8',
+        'Information and communications technology': '#0891B2',
+        'Other sectors': '#94A3B8'
+      },
+      sourceType: { Public: '#0F766E', Private: '#2563EB', Unknown: '#94A3B8' },
+      geography: { Domestic: '#F59E0B', International: '#8B5CF6', Unknown: '#94A3B8' }
+    };
+    const state = {
+      yearMin: 2017,
+      yearMax: 2023,
+      region: [],
+      sector: [],
+      subSector: [],
+      objective: [],
+      sourceType: [],
+      geography: [],
+      instrument: [],
+      excludeChina: false,
+      flowColor: 'sourceType',
+      flowSelection: null
+    };
+    const presets = [
+      { id: 'all', label: 'All climate finance', apply: () => resetState(false) },
+      { id: 'transport', label: 'Transport only', apply: () => { resetState(false); state.sector = ['Transport']; } },
+      { id: 'intlPublic', label: 'International public finance', apply: () => { resetState(false); state.sourceType = ['Public']; state.geography = ['International']; } },
+      { id: 'adaptation', label: 'Adaptation finance', apply: () => { resetState(false); state.objective = ['Adaptation']; } },
+      { id: 'exChina', label: 'Asia excluding China', apply: () => { resetState(false); state.excludeChina = true; } }
+    ];
+    const plotConfig = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d'] };
+    const plotLayout = {
+      paper_bgcolor: 'rgba(255,255,255,0)',
+      plot_bgcolor: 'rgba(255,255,255,0)',
+      margin: { l: 80, r: 24, t: 16, b: 54 },
+      font: { family: 'Inter, Segoe UI, sans-serif', color: '#334155', size: 12 },
+      xaxis: { gridcolor: '#E8EEF5', zeroline: false },
+      yaxis: { gridcolor: '#E8EEF5', zeroline: false },
+      legend: { orientation: 'h', x: 0, y: -0.18, font: { size: 11 } },
+      hoverlabel: { bgcolor: '#ffffff', bordercolor: '#D8E2EF', font: { color: '#0F172A' } }
+    };
+
+    function fmtUsd(value) {
+      if (!Number.isFinite(value)) return '-';
+      const abs = Math.abs(value);
+      if (abs >= 1000) return '$' + (value / 1000).toFixed(2) + 'T';
+      if (abs >= 100) return '$' + value.toFixed(0) + 'B';
+      if (abs >= 10) return '$' + value.toFixed(1) + 'B';
+      if (abs >= 1) return '$' + value.toFixed(2) + 'B';
+      return '$' + (value * 1000).toFixed(0) + 'M';
+    }
+    function fmtPct(value) { return Number.isFinite(value) ? value.toFixed(1) + '%' : '-'; }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
+    }
+    function escapeAttr(value) { return escapeHtml(value).replace(/'/g, '&#39;'); }
+    function resetState(renderNow = true) {
+      Object.assign(state, {
+        yearMin: 2017,
+        yearMax: 2023,
+        region: [],
+        sector: [],
+        subSector: [],
+        objective: [],
+        sourceType: [],
+        geography: [],
+        instrument: [],
+        excludeChina: false,
+        flowSelection: null
+      });
+      if (renderNow) render();
+    }
+    function sum(data) { return data.reduce((total, d) => total + d.value, 0); }
+    function filtered(extra = {}) {
+      return records.filter(d =>
+        d.year >= state.yearMin && d.year <= state.yearMax &&
+        (!state.region.length || state.region.includes(d.region)) &&
+        (!state.sector.length || state.sector.includes(d.sector)) &&
+        (!state.subSector.length || state.subSector.includes(d.subSector)) &&
+        (!state.objective.length || state.objective.includes(d.objective)) &&
+        (!state.sourceType.length || state.sourceType.includes(d.sourceType)) &&
+        (!state.geography.length || state.geography.includes(d.geography)) &&
+        (!state.instrument.length || state.instrument.includes(d.instrument)) &&
+        (!state.excludeChina || d.destinationStatus !== 'China') &&
+        (!extra.transportOnly || d.sector === 'Transport')
+      );
+    }
+    function group(data, field) {
+      const out = new Map();
+      data.forEach(d => out.set(d[field], (out.get(d[field]) || 0) + d.value));
+      return [...out.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+    }
+    function unique(field, data = records) { return group(data, field).map(d => d.label); }
+    function topLabels(data, field, n) { return group(data, field).slice(0, n).map(d => d.label); }
+    function groupCustom(data, fn) {
+      const out = new Map();
+      data.forEach(d => out.set(fn(d), (out.get(fn(d)) || 0) + d.value));
+      return [...out.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+    }
+    function wrapLabel(text, max = 22) {
+      const words = String(text).split(' ');
+      const lines = [];
+      let line = '';
+      words.forEach(word => {
+        const next = line ? line + ' ' + word : word;
+        if (next.length > max && line) { lines.push(line); line = word; }
+        else line = next;
+      });
+      if (line) lines.push(line);
+      return lines.slice(0, 3);
+    }
+    function showTip(evt, title, rows) {
+      const tip = document.getElementById('tooltip');
+      tip.innerHTML = '<strong>' + escapeHtml(title) + '</strong>' + rows.map(row => '<div>' + escapeHtml(row) + '</div>').join('');
+      tip.style.left = evt.clientX + 'px';
+      tip.style.top = evt.clientY + 'px';
+      tip.classList.add('show');
+    }
+    function hideTip() { document.getElementById('tooltip').classList.remove('show'); }
+    function plot(el, traces, layout) {
+      if (!window.Plotly) {
+        document.getElementById(el).innerHTML = '<p class="muted small">Chart library could not load. Open this page with an internet connection.</p>';
+        return;
+      }
+      Plotly.react(el, traces, { ...plotLayout, ...layout }, plotConfig);
+    }
+
+    function renderPresets() {
+      document.getElementById('presetRow').innerHTML = presets.map(p => '<button class="preset" data-preset="' + p.id + '" type="button">' + p.label + '</button>').join('');
+    }
+    function dropdown(def) {
+      const selected = state[def.key];
+      const label = selected.length ? (selected.length === 1 ? selected[0] : selected.length + ' selected') : 'All';
+      return '<div class="filter-field ' + (def.className || '') + '" data-filter-field="' + def.key + '">' +
+        '<label class="filter-label">' + def.label + '</label>' +
+        '<button class="selectlike" type="button"><span class="value">' + escapeHtml(label) + '</span><span class="chev">v</span></button>' +
+        '<div class="dropdown"><div class="drop-actions"><button type="button" data-action="clear">Clear</button><button type="button" data-action="all">All visible</button></div>' +
+        def.values.map(value => '<label class="check-row"><input type="checkbox" data-key="' + def.key + '" value="' + escapeAttr(value) + '" ' + (selected.includes(value) ? 'checked' : '') + ' /><span>' + escapeHtml(value) + '</span></label>').join('') +
+        '</div></div>';
+    }
+    function renderFilters() {
+      const subPool = state.sector.length ? records.filter(d => state.sector.includes(d.sector)) : records;
+      const defs = [
+        { key: 'region', label: 'Region', values: REGIONS, className: 'region' },
+        { key: 'sector', label: 'Sector', values: unique('sector') },
+        { key: 'subSector', label: 'Sub-Sector', values: unique('subSector', subPool) },
+        { key: 'objective', label: 'Objective', values: unique('objective') },
+        { key: 'sourceType', label: 'Source Type', values: unique('sourceType') },
+        { key: 'geography', label: 'Flow Geography', values: unique('geography') },
+        { key: 'instrument', label: 'Instrument', values: unique('instrument') }
+      ];
+      const yearHtml = '<div class="filter-field"><label class="filter-label">Year</label><div class="year-pair">' +
+        '<select class="year-select" id="yearMin">' + YEARS.map(y => '<option ' + (state.yearMin === y ? 'selected' : '') + '>' + y + '</option>').join('') + '</select>' +
+        '<span>&mdash;</span>' +
+        '<select class="year-select" id="yearMax">' + YEARS.map(y => '<option ' + (state.yearMax === y ? 'selected' : '') + '>' + y + '</option>').join('') + '</select>' +
+        '</div></div>';
+      const chinaHtml = '<div class="filter-field"><label class="filter-label">Asia Scope</label><button class="selectlike" id="chinaToggle" type="button"><span class="value">' + (state.excludeChina ? 'Excluding China' : 'Including China') + '</span><span class="chev">swap</span></button></div>';
+      document.getElementById('filterGrid').innerHTML = yearHtml + defs.map(dropdown).join('') + chinaHtml;
+    }
+    function updatePresetActive() {
+      document.querySelectorAll('[data-preset]').forEach(btn => btn.classList.remove('active'));
+      const on = id => document.querySelector('[data-preset="' + id + '"]')?.classList.add('active');
+      if (state.excludeChina && !state.sector.length && !state.sourceType.length && !state.geography.length && !state.objective.length) on('exChina');
+      else if (state.sector.length === 1 && state.sector[0] === 'Transport' && !state.excludeChina) on('transport');
+      else if (state.sourceType.length === 1 && state.sourceType[0] === 'Public' && state.geography.length === 1 && state.geography[0] === 'International') on('intlPublic');
+      else if (state.objective.length === 1 && state.objective[0] === 'Adaptation') on('adaptation');
+      else if (!state.region.length && !state.sector.length && !state.subSector.length && !state.objective.length && !state.sourceType.length && !state.geography.length && !state.instrument.length && !state.excludeChina && state.yearMin === 2017 && state.yearMax === 2023) on('all');
+    }
+    function bindControls() {
+      document.getElementById('presetRow').addEventListener('click', evt => {
+        const btn = evt.target.closest('[data-preset]');
+        if (!btn) return;
+        presets.find(p => p.id === btn.dataset.preset)?.apply();
+        render();
+      });
+      document.getElementById('resetFilters').addEventListener('click', () => resetState(true));
+      document.getElementById('filterGrid').addEventListener('click', evt => {
+        const selectBtn = evt.target.closest('.selectlike');
+        if (selectBtn && selectBtn.id === 'chinaToggle') { state.excludeChina = !state.excludeChina; state.flowSelection = null; render(); return; }
+        if (selectBtn) {
+          const field = selectBtn.closest('.filter-field');
+          document.querySelectorAll('.filter-field.open').forEach(el => { if (el !== field) el.classList.remove('open'); });
+          field.classList.toggle('open');
+          return;
+        }
+        const action = evt.target.closest('[data-action]');
+        if (action) {
+          const fieldEl = action.closest('[data-filter-field]');
+          const key = fieldEl.dataset.filterField;
+          state[key] = action.dataset.action === 'all' ? [...fieldEl.querySelectorAll('input[type=checkbox]')].map(input => input.value) : [];
+          if (key === 'sector') pruneSubSectors();
+          state.flowSelection = null;
+          render();
+        }
+      });
+      document.getElementById('filterGrid').addEventListener('change', evt => {
+        if (evt.target.id === 'yearMin') { state.yearMin = Math.min(Number(evt.target.value), state.yearMax); render(); return; }
+        if (evt.target.id === 'yearMax') { state.yearMax = Math.max(Number(evt.target.value), state.yearMin); render(); return; }
+        if (evt.target.matches('input[type=checkbox][data-key]')) {
+          const key = evt.target.dataset.key;
+          const value = evt.target.value;
+          state[key] = evt.target.checked ? [...new Set([...state[key], value])] : state[key].filter(item => item !== value);
+          if (key === 'sector') pruneSubSectors();
+          state.flowSelection = null;
+          render();
+        }
+      });
+      document.addEventListener('click', evt => {
+        if (!evt.target.closest('.filter-field')) document.querySelectorAll('.filter-field.open').forEach(el => el.classList.remove('open'));
+      });
+      document.querySelector('.segmented').addEventListener('click', evt => {
+        const btn = evt.target.closest('[data-color-mode]');
+        if (!btn) return;
+        state.flowColor = btn.dataset.colorMode;
+        render();
+      });
+      document.getElementById('flowActive').addEventListener('click', () => { state.flowSelection = null; render(); });
+    }
+    function pruneSubSectors() {
+      const allowed = unique('subSector', state.sector.length ? records.filter(d => state.sector.includes(d.sector)) : records);
+      state.subSector = state.subSector.filter(item => allowed.includes(item));
+    }
+
+    function renderKpis(data) {
+      const total = sum(data);
+      const transport = sum(data.filter(d => d.sector === 'Transport'));
+      const domestic = sum(data.filter(d => d.geography === 'Domestic'));
+      const privateValue = sum(data.filter(d => d.sourceType === 'Private'));
+      const mitigation = sum(data.filter(d => d.objective === 'Mitigation'));
+      const cards = [
+        ['Climate Finance', fmtUsd(total), 'Current filter total'],
+        ['Transport Finance', fmtUsd(transport), fmtPct(transport / total * 100) + ' of current selection'],
+        ['Domestic Share', fmtPct(domestic / total * 100), fmtUsd(domestic) + ' domestic'],
+        ['Private Share', fmtPct(privateValue / total * 100), fmtUsd(privateValue) + ' private'],
+        ['Mitigation Share', fmtPct(mitigation / total * 100), fmtUsd(mitigation) + ' mitigation']
+      ];
+      document.getElementById('kpiRow').innerHTML = cards.map(card => '<article class="card kpi"><p class="label">' + card[0] + '</p><p class="value">' + card[1] + '</p><p class="sub">' + card[2] + '</p></article>').join('');
+    }
+    function renderTrend(data) {
+      let sectors = topLabels(data, 'sector', 5);
+      if (data.some(d => d.sector === 'Transport') && !sectors.includes('Transport')) sectors.splice(Math.min(1, sectors.length), 0, 'Transport');
+      sectors = [...new Set(sectors.slice(0, 5))];
+      const series = [...sectors, 'Other sectors'];
+      const yearList = YEARS.filter(y => y >= state.yearMin && y <= state.yearMax);
+      const traces = series.map(sector => ({
+        type: 'bar',
+        name: sector,
+        marker: { color: color.sector[sector] || '#64748B' },
+        x: yearList,
+        y: yearList.map(year => sum(data.filter(d => d.year === year && (sector === 'Other sectors' ? !sectors.includes(d.sector) : d.sector === sector)))),
+        hovertemplate: '%{x}<br>' + sector + ': %{customdata}<extra></extra>',
+        customdata: yearList.map(year => fmtUsd(sum(data.filter(d => d.year === year && (sector === 'Other sectors' ? !sectors.includes(d.sector) : d.sector === sector)))))
+      }));
+      plot('trendChart', traces, { barmode: 'stack', yaxis: { tickprefix: '$', ticksuffix: 'B', gridcolor: '#E8EEF5' }, xaxis: { tickmode: 'linear', dtick: 1 } });
+    }
+    function renderMatrix(data) {
+      const total = sum(data);
+      const cell = (source, geo) => {
+        const value = sum(data.filter(d => d.sourceType === source && d.geography === geo));
+        return '<div class="cell"><strong>' + fmtUsd(value) + '</strong><span>' + fmtPct(value / total * 100) + ' of selection</span></div>';
+      };
+      document.getElementById('matrix').innerHTML = '<div></div><div class="head">Domestic</div><div class="head">International</div><div class="rowhead">Public</div>' + cell('Public', 'Domestic') + cell('Public', 'International') + '<div class="rowhead">Private</div>' + cell('Private', 'Domestic') + cell('Private', 'International');
+    }
+    function renderRanking(data) {
+      const rows = group(data, 'sector').slice(0, 9).reverse();
+      plot('sectorRanking', [{
+        type: 'bar',
+        orientation: 'h',
+        x: rows.map(r => r.value),
+        y: rows.map(r => r.label),
+        marker: { color: '#2563EB', opacity: 0.86 },
+        text: rows.map(r => fmtUsd(r.value)),
+        textposition: 'outside',
+        cliponaxis: false,
+        hovertemplate: '%{y}<br>%{customdata}<extra></extra>',
+        customdata: rows.map(r => fmtUsd(r.value))
+      }], { margin: { l: 210, r: 80, t: 8, b: 40 }, showlegend: false, xaxis: { gridcolor: '#E8EEF5' } });
+    }
+    function renderRegion(data) {
+      const sectors = topLabels(data, 'sector', 5);
+      const series = [...sectors, 'Other sectors'];
+      const traces = series.map(sector => ({
+        type: 'bar',
+        orientation: 'h',
+        name: sector,
+        marker: { color: color.sector[sector] || '#64748B' },
+        y: REGIONS,
+        x: REGIONS.map(region => sum(data.filter(d => d.region === region && (sector === 'Other sectors' ? !sectors.includes(d.sector) : d.sector === sector)))),
+        hovertemplate: '%{y}<br>' + sector + ': %{customdata}<extra></extra>',
+        customdata: REGIONS.map(region => fmtUsd(sum(data.filter(d => d.region === region && (sector === 'Other sectors' ? !sectors.includes(d.sector) : d.sector === sector)))))
+      }));
+      plot('regionChart', traces, { barmode: 'stack', margin: { l: 170, r: 30, t: 8, b: 58 }, xaxis: { gridcolor: '#E8EEF5' } });
+    }
+    function renderSubsector(data) {
+      const rows = group(data.filter(d => d.sector === 'Transport'), 'subSector').slice(0, 9).reverse();
+      plot('subsectorChart', [{
+        type: 'bar',
+        orientation: 'h',
+        x: rows.map(r => r.value),
+        y: rows.map(r => r.label),
+        marker: { color: '#10B981', opacity: 0.86 },
+        text: rows.map(r => fmtUsd(r.value)),
+        textposition: 'outside',
+        cliponaxis: false,
+        hovertemplate: '%{y}<br>%{customdata}<extra></extra>',
+        customdata: rows.map(r => fmtUsd(r.value))
+      }], { margin: { l: 240, r: 80, t: 8, b: 40 }, showlegend: false, xaxis: { gridcolor: '#E8EEF5' } });
+    }
+    function renderHeatmap(data) {
+      const tData = data.filter(d => d.sector === 'Transport');
+      const subs = topLabels(tData, 'subSector', 5);
+      const instruments = topLabels(tData, 'instrument', 5);
+      let max = 0;
+      const values = new Map();
+      tData.forEach(d => {
+        if (!subs.includes(d.subSector) || !instruments.includes(d.instrument)) return;
+        const key = d.subSector + '|||' + d.instrument;
+        const next = (values.get(key) || 0) + d.value;
+        values.set(key, next);
+        max = Math.max(max, next);
+      });
+      let html = '<div class="heat-row"><div class="heat-head">Transport sub-sector</div>' + instruments.map(i => '<div class="heat-head">' + escapeHtml(i) + '</div>').join('') + '</div>';
+      subs.forEach(sub => {
+        html += '<div class="heat-row"><div class="heat-label">' + escapeHtml(sub) + '</div>';
+        instruments.forEach(inst => {
+          const value = values.get(sub + '|||' + inst) || 0;
+          const alpha = max ? 0.08 + (value / max) * 0.5 : 0.05;
+          html += '<div class="heat-cell" style="background: rgba(16, 185, 129, ' + alpha.toFixed(3) + ')">' + (value ? fmtUsd(value) : '-') + '</div>';
+        });
+        html += '</div>';
+      });
+      document.getElementById('heatmap').innerHTML = html;
+    }
+    function renderLegend(items) {
+      document.getElementById('flowLegend').innerHTML = items.map(item => '<span class="legend-item"><span class="swatch" style="background:' + item.color + '"></span>' + escapeHtml(item.label) + '</span>').join('');
+    }
+    function renderFlow(data) {
+      document.querySelectorAll('[data-color-mode]').forEach(btn => btn.classList.toggle('active', btn.dataset.colorMode === state.flowColor));
+      const active = document.getElementById('flowActive');
+      if (state.flowSelection) {
+        active.textContent = 'Showing ' + state.flowSelection.role + ': ' + state.flowSelection.name + ' | Clear';
+        active.classList.add('show');
+      } else active.classList.remove('show');
+      const colorMap = state.flowColor === 'sourceType' ? color.sourceType : color.geography;
+      renderLegend(Object.entries(colorMap).map(([label, value]) => ({ label, color: value })));
+      let flowData = applyFlowSelection(data);
+      const singleSector = state.sector.length === 1 || (state.flowSelection && state.flowSelection.role === 'sector') || new Set(flowData.map(d => d.sector)).size === 1;
+      const destField = singleSector ? 'subSector' : 'sector';
+      document.getElementById('flowSubtitle').textContent = singleSector ? 'Institution subtype to instrument to sub-sector for the selected sector view.' : 'Institution subtype to instrument to sector. Select a single sector or click a sector node to see sub-sectors.';
+      const actorTop = topLabels(flowData, 'actor', 7);
+      const instTop = topLabels(flowData, 'instrument', 6);
+      const destTop = topLabels(flowData, destField, singleSector ? 8 : 7);
+      const norm = (d, field, top, other) => top.includes(d[field]) ? d[field] : other;
+      const left = groupCustom(flowData, d => norm(d, 'actor', actorTop, 'Other actors')).slice(0, 8);
+      const mid = groupCustom(flowData, d => norm(d, 'instrument', instTop, 'Other instruments')).slice(0, 7);
+      const right = groupCustom(flowData, d => norm(d, destField, destTop, singleSector ? 'Other sub-sectors' : 'Other sectors')).slice(0, 8);
+      const sets = [new Set(left.map(d => d.label)), new Set(mid.map(d => d.label)), new Set(right.map(d => d.label))];
+      const links1 = aggregateLinks(flowData, d => norm(d, 'actor', actorTop, 'Other actors'), d => norm(d, 'instrument', instTop, 'Other instruments')).filter(l => sets[0].has(l.source) && sets[1].has(l.target)).slice(0, 40);
+      const links2 = aggregateLinks(flowData, d => norm(d, 'instrument', instTop, 'Other instruments'), d => norm(d, destField, destTop, singleSector ? 'Other sub-sectors' : 'Other sectors')).filter(l => sets[1].has(l.source) && sets[2].has(l.target)).slice(0, 44);
+      const positioned = new Map();
+      const xs = [250, 640, 1015];
+      const maxNode = Math.max(1, ...left.concat(mid, right).map(d => d.value));
+      placeNodes(left, xs[0], 'actor', positioned, maxNode);
+      placeNodes(mid, xs[1], 'instrument', positioned, maxNode);
+      placeNodes(right, xs[2], destField, positioned, maxNode);
+      const maxLink = Math.max(1, ...links1.concat(links2).map(l => l.value));
+      let svg = '<text x="250" y="20" text-anchor="middle" fill="#64748B" font-size="12">Institution subtype</text><text x="640" y="20" text-anchor="middle" fill="#64748B" font-size="12">Instrument</text><text x="1015" y="20" text-anchor="middle" fill="#64748B" font-size="12">' + (destField === 'subSector' ? 'Sub-sector' : 'Sector') + '</text>';
+      links1.forEach(l => svg += flowPath(l, 'actor', 'instrument', positioned, maxLink, colorMap));
+      links2.forEach(l => svg += flowPath(l, 'instrument', destField, positioned, maxLink, colorMap));
+      positioned.forEach(n => svg += nodeMarkup(n));
+      const chart = document.getElementById('flowChart');
+      chart.innerHTML = svg;
+      chart.querySelectorAll('.node').forEach(node => node.addEventListener('click', () => {
+        const role = node.dataset.nodeRole;
+        const name = node.dataset.nodeName;
+        state.flowSelection = state.flowSelection && state.flowSelection.role === role && state.flowSelection.name === name ? null : { role, name };
+        render();
+      }));
+      chart.querySelectorAll('[data-tip]').forEach(el => {
+        el.addEventListener('mousemove', evt => showTip(evt, el.dataset.tipTitle, [el.dataset.tipValue, el.dataset.tipMeta || '']));
+        el.addEventListener('mouseleave', hideTip);
+      });
+    }
+    function placeNodes(nodes, x, role, positioned, maxNode) {
+      const totalHeight = nodes.length * 28 + Math.max(0, nodes.length - 1) * 35;
+      let y = Math.max(34, (610 - totalHeight) / 2);
+      nodes.forEach(n => {
+        const height = Math.max(18, Math.min(58, 18 + n.value / maxNode * 52));
+        positioned.set(role + '|||' + n.label, { ...n, x, y, height, role });
+        y += height + 35;
+      });
+    }
+    function aggregateLinks(data, srcFn, tgtFn) {
+      const out = new Map();
+      data.forEach(d => {
+        if (d.value <= 0) return;
+        const groupName = state.flowColor === 'sourceType' ? d.sourceType : d.geography;
+        const key = srcFn(d) + '|||' + tgtFn(d) + '|||' + groupName;
+        out.set(key, (out.get(key) || 0) + d.value);
+      });
+      return [...out.entries()].map(([key, value]) => {
+        const [source, target, groupName] = key.split('|||');
+        return { source, target, group: groupName, value };
+      }).sort((a, b) => b.value - a.value);
+    }
+    function flowPath(l, sourceRole, targetRole, positioned, maxLink, colorMap) {
+      const a = positioned.get(sourceRole + '|||' + l.source);
+      const b = positioned.get(targetRole + '|||' + l.target);
+      if (!a || !b) return '';
+      const width = Math.max(1.5, Math.min(26, l.value / maxLink * 28));
+      const x1 = a.x + 15, y1 = a.y + a.height / 2;
+      const x2 = b.x, y2 = b.y + b.height / 2;
+      const c1 = x1 + (x2 - x1) * 0.45;
+      const c2 = x1 + (x2 - x1) * 0.55;
+      return '<path class="flow" d="M' + x1 + ',' + y1 + ' C' + c1 + ',' + y1 + ' ' + c2 + ',' + y2 + ' ' + x2 + ',' + y2 + '" stroke="' + (colorMap[l.group] || '#94A3B8') + '" stroke-width="' + width + '" data-tip-title="' + escapeAttr(l.source + ' -> ' + l.target) + '" data-tip-value="' + escapeAttr(fmtUsd(l.value)) + '" data-tip-meta="' + escapeAttr((state.flowColor === 'sourceType' ? 'Public/private: ' : 'Domestic/international: ') + l.group) + '" />';
+    }
+    function nodeMarkup(n) {
+      const active = state.flowSelection && state.flowSelection.name === n.label && state.flowSelection.role === n.role;
+      const fill = n.role === 'actor' ? '#0F766E' : n.role === 'instrument' ? '#60A5FA' : n.role === 'subSector' ? '#0EA5E9' : '#10B981';
+      const textX = n.role === 'actor' ? n.x - 10 : n.x + 25;
+      const anchor = n.role === 'actor' ? 'end' : 'start';
+      let out = '<g class="node ' + (active ? 'active' : '') + '" data-node-role="' + escapeAttr(n.role) + '" data-node-name="' + escapeAttr(n.label) + '" data-tip-title="' + escapeAttr(n.label) + '" data-tip-value="' + escapeAttr(fmtUsd(n.value)) + '"><rect x="' + n.x + '" y="' + n.y + '" width="15" height="' + n.height + '" fill="' + fill + '" opacity="0.93"></rect>';
+      wrapLabel(n.label, n.role === 'instrument' ? 22 : 24).forEach((line, i, arr) => {
+        out += '<text x="' + textX + '" y="' + (n.y + n.height / 2 + (i - (arr.length - 1) / 2) * 13 + 4) + '" text-anchor="' + anchor + '">' + escapeHtml(line) + '</text>';
+      });
+      return out + '</g>';
+    }
+    function applyFlowSelection(data) {
+      if (!state.flowSelection) return data;
+      const s = state.flowSelection;
+      if (s.role === 'actor') return filterOther(data, 'actor', s.name, 7, 'Other actors');
+      if (s.role === 'instrument') return filterOther(data, 'instrument', s.name, 6, 'Other instruments');
+      if (s.role === 'sector') return filterOther(data, 'sector', s.name, 7, 'Other sectors');
+      if (s.role === 'subSector') return filterOther(data, 'subSector', s.name, 8, 'Other sub-sectors');
+      return data;
+    }
+    function filterOther(data, field, name, n, otherLabel) {
+      const top = topLabels(data, field, n);
+      return name === otherLabel ? data.filter(d => !top.includes(d[field])) : data.filter(d => d[field] === name);
+    }
+    function render() {
+      renderPresets();
+      renderFilters();
+      updatePresetActive();
+      const data = filtered();
+      renderKpis(data);
+      renderTrend(data);
+      renderMatrix(data);
+      renderRanking(data);
+      renderRegion(data);
+      renderSubsector(data);
+      renderHeatmap(data);
+      renderFlow(data);
+    }
+
+    render();
+    bindControls();
+  </script>
+</body>
+</html>
