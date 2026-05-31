@@ -28,6 +28,19 @@ const tests = [
     expect: { dataset: 'climate_finance', kind: 'aggregate', metric: 'v', groupBy: ['sector'] },
   },
   {
+    id: 'route-crs-adaptation-tagged-commitments-from-climate-page',
+    route: '/climate-finance',
+    page: 'Climate Finance',
+    q: 'For climate-adaptation-tagged transport commitments since 2015, which transport modes and recipient economies account for most of the financing, excluding regional recipients?',
+    expect: {
+      dataset: 'crs_transport',
+      kind: 'concentration',
+      metric: 'c',
+      groupBy: ['recipient', 'mode'],
+      filters: { tags: ['climate_adaptation'], scope: ['economy'], yearMin: 2015 },
+    },
+  },
+  {
     id: 'regional-total-period',
     route: '/',
     page: 'Regional Overview',

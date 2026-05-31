@@ -366,59 +366,184 @@ function getDatasetSchema(schema, datasetId) {
   return schema.datasets?.[datasetId] || schema.datasets?.[schema.default_dataset] || schema.datasets?.[DEFAULT_DATASET];
 }
 
+function datasetContextScore(datasetId, contextText) {
+  if (!contextText) return 0;
+  if (datasetId === 'climate_finance' && /\b(climate finance|climate-finance)\b/.test(contextText)) return 1;
+  if (datasetId === 'theme_transport' && /\b(themes|theme)\b/.test(contextText)) return 1;
+  if (datasetId === 'crs_transport' && /\b(regional overview|donor profile|recipient profile|un decade|dashboard)\b/.test(contextText)) return 1;
+  return 0;
+}
+
+function hasAnyPhrase(text, phrases) {
+  return (phrases || []).some((phrase) => includesPhrase(text, phrase));
+}
+
+function hasAnyPattern(text, patterns) {
+  return (patterns || []).some((pattern) => pattern.test(text));
+}
+
+function hasThemeDatasetIntent(questionText) {
+  return hasAnyPhrase(questionText, [
+    'theme',
+    'themes',
+    'e mobility',
+    'electric mobility',
+    'electric vehicle',
+    'electric vehicles',
+    'ev',
+    'e bus',
+    'e buses',
+    'electric bus',
+    'electric buses',
+    'electric public transport',
+    'electric freight',
+    'two three wheelers',
+    'two wheeler',
+    'three wheeler',
+    'active transport',
+    'walking',
+    'cycling',
+    'urban transport',
+    'brt',
+    'bus rapid transit',
+    'charging infrastructure',
+    'complete streets',
+    'transit oriented development',
+    'tod',
+    'vulnerable road users',
+    'subtheme',
+    'subthemes',
+    'subtag',
+    'subtags',
+  ]);
+}
+
+function hasCrsDatasetIntent(questionText) {
+  return hasAnyPhrase(questionText, [
+    'oecd',
+    'crs',
+    'creditor reporting system',
+    'commitment',
+    'commitments',
+    'committed',
+    'disbursement',
+    'disbursements',
+    'disbursed',
+    'oda',
+    'oof',
+    'psi',
+    'donor',
+    'donors',
+    'recipient',
+    'recipients',
+    'recipient economy',
+    'recipient economies',
+    'country',
+    'countries',
+    'regional recipients',
+    'excluding regional recipients',
+    'transport finance',
+    'development finance',
+    'road finance',
+    'rail finance',
+    'transport mode',
+    'transport modes',
+    'mode',
+    'modes',
+    'flow',
+    'flows',
+    'purpose',
+    'purposes',
+    'project records',
+    'transaction lines',
+    'focus area',
+    'focus areas',
+    'un decade',
+    'tagged',
+  ]);
+}
+
+function hasExplicitClimateFinanceIntent(questionText) {
+  return hasAnyPhrase(questionText, [
+    'cpi',
+    'climate policy initiative',
+    'climate finance',
+    'transport climate finance',
+  ]);
+}
+
+function hasClimateFinanceDimensionIntent(questionText, contextText) {
+  const climateContext = /\b(climate finance|climate-finance)\b/.test(contextText);
+  const climateOnlyDimensions = hasAnyPhrase(questionText, [
+    'actor',
+    'actors',
+    'institution type',
+    'institution types',
+    'institution subtype',
+    'institution subtypes',
+    'instrument',
+    'instruments',
+    'domestic',
+    'international',
+    'origin status',
+    'destination status',
+    'advanced economies',
+    'emerging markets',
+    'least developed countries',
+    'ldc',
+    'ldcs',
+    'public finance',
+    'private finance',
+    'commercial financial institutions',
+    'commercial fis',
+    'balance sheet debt',
+    'market rate debt',
+    'low cost debt',
+    'low cost project debt',
+    'project level market rate debt',
+    'governments',
+    'dfi',
+    'dfis',
+  ]);
+  const climateUseFinance = hasAnyPattern(questionText, [
+    /\b(mitigation|adaptation|dual benefit)\b.*\bfinance\b/,
+    /\bfinance\b.*\b(mitigation|adaptation|dual benefit)\b/,
+  ]);
+  const climatePageSectorQuestion = climateContext && hasAnyPattern(questionText, [
+    /\bsector\b/,
+    /\bsectors\b/,
+    /\bsubsector\b/,
+    /\bsubsectors\b/,
+    /\bsub sector\b/,
+    /\bsub sectors\b/,
+  ]);
+  return climateOnlyDimensions || climateUseFinance || climatePageSectorQuestion;
+}
+
 function inferDataset(message, context, schema) {
   const questionText = normalize(message);
   const contextText = normalize(`${context?.page || ''} ${context?.route || ''}`);
-  const text = `${questionText} ${contextText}`;
-  const ids = new Set(datasetIds(schema));
+  const available = new Set(datasetIds(schema));
+  const wantsTheme = hasThemeDatasetIntent(questionText);
+  const wantsCrs = hasCrsDatasetIntent(questionText);
+  const explicitClimateFinance = hasExplicitClimateFinanceIntent(questionText);
+  const wantsClimateFinance = explicitClimateFinance || hasClimateFinanceDimensionIntent(questionText, contextText);
 
-  if (
-    ids.has('crs_transport') &&
-    /\b(oecd|crs|creditor reporting system|development finance|transport development finance)\b/.test(questionText)
-  ) {
-    return 'crs_transport';
-  }
+  if (wantsTheme && available.has('theme_transport')) return 'theme_transport';
 
-  if (
-    ids.has('climate_finance') &&
-    /\b(cpi|climate policy initiative|climate finance)\b/.test(questionText)
-  ) {
-    return 'climate_finance';
-  }
+  // CRS is the canonical transport-development-finance mart. It should win for
+  // commitments, donors, recipients, modes, flows, tags, and UN Decade language
+  // unless the user explicitly asks for CPI/climate-finance concepts.
+  if (wantsCrs && !explicitClimateFinance && available.has('crs_transport')) return 'crs_transport';
+  if (wantsClimateFinance && available.has('climate_finance')) return 'climate_finance';
+  if (wantsCrs && available.has('crs_transport')) return 'crs_transport';
 
-  if (ids.has('climate_finance') && /\b(climate finance|climate-finance)\b/.test(contextText)) {
-    return 'climate_finance';
-  }
+  const contextScores = datasetIds(schema)
+    .map((datasetId) => ({ datasetId, score: datasetContextScore(datasetId, contextText) }))
+    .sort((a, b) => b.score - a.score);
+  if (contextScores[0]?.score > 0) return contextScores[0].datasetId;
 
-  if (ids.has('theme_transport') && /\b(themes|theme)\b/.test(contextText)) {
-    return 'theme_transport';
-  }
-
-  if (
-    ids.has('theme_transport') &&
-    (text.includes('e mobility') ||
-      text.includes('electric mobility') ||
-      text.includes('active transport') ||
-      text.includes('urban transport') ||
-      text.includes('subtheme') ||
-      text.includes('subtag') ||
-      /\btheme\b/.test(questionText))
-  ) {
-    return 'theme_transport';
-  }
-
-  if (
-    ids.has('climate_finance') &&
-    (questionText.includes('climate finance') ||
-      text.includes('cpi') ||
-      text.includes('climate policy initiative') ||
-      text.includes('institution subtype') ||
-      /\b(actor|actors|institution|instrument|sector|sub sector|subsector)\b/.test(questionText) && /\b(climate|cpi)\b/.test(questionText))
-  ) {
-    return 'climate_finance';
-  }
-
-  if (ids.has('crs_transport')) return 'crs_transport';
+  if (schema.datasets?.crs_transport) return 'crs_transport';
   return schema.default_dataset || DEFAULT_DATASET;
 }
 
