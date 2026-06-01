@@ -713,7 +713,11 @@ function inferGroupBy(text, schema) {
   if (/\b(donor|donors|provider|providers|source|sources|financier|financiers|mdb|mdbs)\b/.test(text)) addIfAllowed('donor');
   if (/\b(agency|agencies)\b/.test(text)) addIfAllowed('agency');
   if (/\b(recipient|recipients|economy|economies|country|countries|where)\b/.test(text)) addIfAllowed('recipient');
-  if (/\b(region|regions|subregion|subregions)\b/.test(text)) addIfAllowed('region');
+  if (/\b(subregion|subregions|sub region|sub regions|sub-region|sub-regions)\b/.test(text)) {
+    addIfAllowed('recipient_ato_subgroup') || addIfAllowed('region');
+  } else if (/\b(region|regions)\b/.test(text)) {
+    addIfAllowed('recipient_ato_group') || addIfAllowed('region');
+  }
   if (/\b(actor|actors|institution subtype|institution subtypes|dfi|dfis)\b/.test(text)) addIfAllowed('institution_subtype');
   if (/\b(public|private|institution type|institution types)\b/.test(text)) addIfAllowed('institution_type');
   if (/\b(objective|objectives|mitigation|adaptation|dual benefit)\b/.test(text)) addIfAllowed('use');
@@ -846,6 +850,8 @@ function inferYearFilter(text, schema) {
   if (until) return { yearMax: Number(until[2]) };
   const inYear = text.match(/\bin\s+(19\d{2}|20\d{2})\b/);
   if (inYear) return { yearMin: Number(inYear[1]), yearMax: Number(inYear[1]) };
+  const singleYears = [...new Set([...text.matchAll(/\b(19\d{2}|20\d{2})\b/g)].map((match) => Number(match[1])))];
+  if (singleYears.length === 1) return { yearMin: singleYears[0], yearMax: singleYears[0] };
 
   const maxYear = coverageYearMax(schema);
   if (maxYear) {
@@ -900,7 +906,8 @@ function hasRecipientIntent(text) {
 function inferLimitations(text, schema) {
   const limitations = [];
   const regions = new Set(schema?.dictionary?.region || []);
-  if (regions.has('Asia') && hasUnsupportedAsiaSubregion(text)) {
+  const supportsAtoSubregion = Boolean(schema?.dictionary?.recipient_ato_subgroup?.length);
+  if (regions.has('Asia') && hasUnsupportedAsiaSubregion(text) && !supportsAtoSubregion) {
     limitations.push('The selected mart has only broad region values such as Asia, Europe, and Oceania; subregional filters such as Central Asia were omitted.');
   }
   if (/\b(mdb|mdbs|multilateral development banks?|bilateral donors?|multilateral donors?)\b/.test(text) && schema?.dictionary?.donor) {
@@ -924,6 +931,8 @@ function inferFilters(text, schema) {
   const publicPrivateComparison = /\b(private\s+(?:versus|vs|and)\s+public|public\s+(?:versus|vs|and)\s+private)\b/.test(text);
   const donorIntent = hasDonorIntent(text);
   const recipientIntent = hasRecipientIntent(text);
+  const explicitAtoGroupIntent = /\b(asia pacific|asia and the pacific|ato)\b/.test(text);
+  const explicitSubregionIntent = /\b(subregion|subregions|sub region|sub regions|sub-region|sub-regions|central and west asia|south east asia|southeast asia|south asia|east asia|pacific economies|pacific islands)\b/.test(text);
 
   if (
     allowedFilters.has('scope') &&
@@ -955,6 +964,7 @@ function inferFilters(text, schema) {
 
   for (const [field, aliases] of Object.entries(schema.aliases || {})) {
     if (field === 'tags' || field === 'scope' || !allowedFilters.has(field)) continue;
+    if (field === 'recipient_ato_subgroup' && explicitAtoGroupIntent && !explicitSubregionIntent) continue;
     for (const [value, synonyms] of Object.entries(aliases || {})) {
       const safeSynonyms = field === 'recipient' &&
         value === "People's Republic of China" &&
@@ -970,6 +980,12 @@ function inferFilters(text, schema) {
 
   const scanDimensions = Object.keys(schema.dictionary || {}).filter((dimension) => allowedFilters.has(dimension) && dimension !== 'scope');
   for (const dimension of scanDimensions) {
+    if (dimension === 'recipient_ato_subgroup' && explicitAtoGroupIntent && !explicitSubregionIntent) {
+      continue;
+    }
+    if (dimension === 'region' && (filters.recipient_ato_group?.length || filters.recipient_ato_subgroup?.length)) {
+      continue;
+    }
     for (const item of schema.normalizedDictionary?.[dimension] || []) {
       if (item.normalized.length < 4) continue;
       if (dimension === 'institution_type' && item.normalized === 'public' && /\bpublic transport\b/.test(text) && !publicPrivateComparison) {
@@ -985,7 +1001,11 @@ function inferFilters(text, schema) {
       ) {
         continue;
       }
-      if (dimension === 'region' && item.normalized === 'asia' && hasUnsupportedAsiaSubregion(text)) {
+      if (
+        dimension === 'region' &&
+        (item.normalized === 'asia' && hasUnsupportedAsiaSubregion(text) ||
+          /\b(asia pacific|asia and the pacific|ato)\b/.test(text))
+      ) {
         continue;
       }
       if (includesPhrase(text, item.normalized)) {

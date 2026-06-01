@@ -4,6 +4,7 @@ import path from 'node:path';
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'public', 'data');
 const CRS_SOURCE_DIR = path.join(OUT_DIR, 'crs-decade-records');
+const CRS_SOURCE_CSV = path.join(ROOT, '..', 'crs_transport_dashboard_ready.csv');
 const THEME_RECORDS_FILE = path.join(OUT_DIR, 'theme-records.json');
 const CLIMATE_TS_FILE = path.join(ROOT, 'src', 'app', 'data', 'climateFinanceData.ts');
 const SCHEMA_FILE = path.join(OUT_DIR, 'analyst-schema.json');
@@ -63,7 +64,19 @@ const COMMON_PLANNING_RULES = [
   'For broad unsupported causal or policy questions, first compute the relevant descriptive statistic and clearly state the limitation.',
 ];
 
-const CRS_DIMENSIONS = ['donor', 'agency', 'recipient', 'scope', 'region', 'mode', 'mode_detail', 'flow', 'purpose'];
+const CRS_DIMENSIONS = [
+  'donor',
+  'agency',
+  'recipient',
+  'scope',
+  'recipient_ato_group',
+  'recipient_ato_subgroup',
+  'region',
+  'mode',
+  'mode_detail',
+  'flow',
+  'purpose',
+];
 const THEME_DIMENSIONS = ['theme', 'donor', 'recipient', 'mode', 'flow'];
 const CLIMATE_DIMENSIONS = [
   'region',
@@ -170,7 +183,9 @@ const CRS_DIMENSION_CATALOG = {
   agency: { label: 'Agency', type: 'dimension', aliases: ['agency', 'implementing agency', 'provider agency', 'channel'], description: 'Reporting or implementing agency under a donor/provider.' },
   recipient: { label: 'Recipient', type: 'dimension', aliases: ['recipient', 'country', 'economy', 'beneficiary', 'borrower'], description: 'Recipient economy or regional recipient grouping.' },
   scope: { label: 'Recipient scope', type: 'dimension', aliases: ['country only', 'economy only', 'regional', 'exclude regional recipients'], description: 'Whether the recipient is an individual economy or a regional aggregate.' },
-  region: { label: 'Region', type: 'dimension', aliases: ['region', 'subregion', 'geography'], description: 'Broad ATO dashboard region associated with the recipient.' },
+  recipient_ato_group: { label: 'ATO recipient group', type: 'dimension', aliases: ['region', 'regions', 'ato region', 'ato group', 'asia pacific', 'asia and the pacific', 'ato'], description: 'ATO dashboard recipient group. Use this for region-level questions in the CRS transport dashboard.' },
+  recipient_ato_subgroup: { label: 'ATO recipient subregion', type: 'dimension', aliases: ['subregion', 'subregions', 'sub-region', 'ato subregion', 'ato subgroup', 'central and west asia', 'south east asia', 'southeast asia', 'south asia', 'east asia', 'pacific'], description: 'ATO dashboard recipient subregion. Use this for subregion-level questions in the CRS transport dashboard.' },
+  region: { label: 'Source broad region', type: 'dimension', aliases: ['source region', 'oecd region', 'broad region', 'continent'], description: 'Broad source/data region associated with the recipient. Do not use this for ATO region/subregion questions unless explicitly requested.' },
   mode: { label: 'Transport mode', type: 'dimension', aliases: ['mode', 'transport mode', 'subsector', 'road', 'rail', 'water', 'aviation', 'other transport'], description: 'High-level transport mode.' },
   mode_detail: { label: 'Mode detail', type: 'dimension', aliases: ['mode detail', 'detailed mode', 'subsector detail', 'transport policy', 'storage and logistics'], description: 'Detailed transport subsector used by the dashboard.' },
   flow: { label: 'Finance flow', type: 'dimension', aliases: ['flow', 'instrument', 'loan', 'grant', 'equity', 'private finance', 'ODA'], description: 'CRS flow or financing instrument category.' },
@@ -231,7 +246,18 @@ const CRS_ALIASES = {
     'Türkiye': ['turkey', 'turkiye', 'türkiye'],
   },
   region: {
-    Oceania: ['pacific', 'pacific islands', 'oceania'],
+    Oceania: ['oceania'],
+  },
+  recipient_ato_group: {
+    'Asia-Pacific (ATO)': ['asia pacific', 'asia-pacific', 'asia and the pacific', 'ato', 'ato economies', 'ato region', 'ato group'],
+  },
+  recipient_ato_subgroup: {
+    'Central and West Asia': ['central and west asia', 'central asia', 'west asia', 'western asia', 'cwa'],
+    'South East Asia': ['south east asia', 'southeast asia', 'south-east asia', 'sea'],
+    'South Asia': ['south asia'],
+    'East Asia': ['east asia'],
+    Pacific: ['pacific', 'pacific islands', 'oceania'],
+    'Asia - Others': ['asia others', 'asia other', 'other asia'],
   },
   flow: {
     'Private Sector Instruments (PSI)': ['psi', 'private sector instrument', 'private sector instruments'],
@@ -339,6 +365,79 @@ function round(value, digits = 4) {
 
 function clean(value) {
   return String(value ?? '').trim() || 'Unknown';
+}
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    const next = text[index + 1];
+    if (char === '"') {
+      if (inQuotes && next === '"') {
+        field += '"';
+        index += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === ',' && !inQuotes) {
+      row.push(field);
+      field = '';
+    } else if ((char === '\n' || char === '\r') && !inQuotes) {
+      if (char === '\r' && next === '\n') index += 1;
+      row.push(field);
+      if (row.some((value) => value !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += char;
+    }
+  }
+
+  if (field || row.length) {
+    row.push(field);
+    if (row.some((value) => value !== '')) rows.push(row);
+  }
+  return rows;
+}
+
+async function loadCrsAtoLookup() {
+  try {
+    const text = await readFile(CRS_SOURCE_CSV, 'utf8');
+    const rows = parseCsvRows(text);
+    if (rows.length < 2) return new Map();
+    rows[0][0] = rows[0][0].replace(/^\uFEFF/, '');
+    const headers = rows[0];
+    const groupIndex = headers.indexOf('recipient_ato_group');
+    const subgroupIndex = headers.indexOf('recipient_ato_subgroup');
+    if (groupIndex < 0 && subgroupIndex < 0) return new Map();
+    const lookup = new Map();
+    for (let index = 1; index < rows.length; index += 1) {
+      lookup.set(index + 1, {
+        group: rows[index][groupIndex] || '',
+        subgroup: rows[index][subgroupIndex] || '',
+      });
+    }
+    return lookup;
+  } catch {
+    return new Map();
+  }
+}
+
+function inferAtoGroup(record, lookupEntry) {
+  const group = lookupEntry?.group || record.recipient_ato_group || record.recipient_group || '';
+  if (group) return group;
+  if (['Asia', 'Europe', 'Oceania'].includes(record.region)) return 'Asia-Pacific (ATO)';
+  return record.region || 'Unknown';
+}
+
+function inferAtoSubgroup(record, lookupEntry) {
+  const subgroup = lookupEntry?.subgroup || record.recipient_ato_subgroup || record.recipient_subgroup || '';
+  if (subgroup) return subgroup;
+  return record.recipient_region_detail || record.region || 'Unknown';
 }
 
 function additiveMetricKeys(metricCatalog) {
@@ -511,17 +610,21 @@ function makeEncodedMart(config, inputRows) {
 
 async function buildCrsDataset(generatedAt) {
   const index = JSON.parse(await readFile(path.join(CRS_SOURCE_DIR, 'index.json'), 'utf8'));
+  const atoLookup = await loadCrsAtoLookup();
   const inputRows = [];
 
   for (const chunk of index.chunks) {
     const records = JSON.parse(await readFile(path.join(ROOT, 'public', chunk.file), 'utf8'));
     for (const record of records) {
+      const ato = atoLookup.get(Number(record.row_number));
       inputRows.push({
         y: record.year,
         donor: record.donor,
         agency: record.agency,
         recipient: record.recipient,
         scope: record.recipient_scope,
+        recipient_ato_group: inferAtoGroup(record, ato),
+        recipient_ato_subgroup: inferAtoSubgroup(record, ato),
         region: record.region,
         mode: record.mode,
         mode_detail: record.mode_detail,
@@ -547,7 +650,7 @@ async function buildCrsDataset(generatedAt) {
       'n is the number of CRS transaction lines represented by each compact row.',
     ],
     unitNote: 'Monetary values are USD millions, constant 2024.',
-    grain: 'Compact aggregate rows keyed by year, donor, agency, recipient, recipient scope, region, transport mode, detailed mode, finance flow, CRS purpose, and sustainability tag set.',
+    grain: 'Compact aggregate rows keyed by year, donor, agency, recipient, recipient scope, ATO recipient group/subgroup, source broad region, transport mode, detailed mode, finance flow, CRS purpose, and sustainability tag set.',
     scopeNote: 'Covers ATO economies and Asia regional recipients represented in the dashboard CRS transport finance dataset.',
     caveats: [
       'n counts CRS transaction lines, not unique infrastructure projects.',
@@ -564,6 +667,7 @@ async function buildCrsDataset(generatedAt) {
     planningRules: [
       'When the user says countries/economies only, exclude regional recipients with filters.scope = ["economy"].',
       'When the user says regional recipients only, use filters.scope = ["regional"].',
+      'For CRS transport finance, use recipient_ato_group for region-level questions and recipient_ato_subgroup for subregion-level questions. Use region only when the user explicitly asks for the source broad/OECD region.',
     ],
     examples: [
       {

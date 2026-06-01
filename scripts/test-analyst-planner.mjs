@@ -132,7 +132,21 @@ const tests = [
     route: '/',
     page: 'Regional Overview',
     q: 'Which donors supported rail in Central Asia since 2010?',
-    expect: { dataset: 'crs_transport', kind: 'aggregate', metric: 'c', groupBy: ['donor'], filters: { mode: ['Rail'], yearMin: 2010 }, absentFilters: ['region'], limitationsIncludes: 'subregional filters' },
+    expect: { dataset: 'crs_transport', kind: 'aggregate', metric: 'c', groupBy: ['donor'], filters: { mode: ['Rail'], recipient_ato_subgroup: ['Central and West Asia'], yearMin: 2010 }, absentFilters: ['region'] },
+  },
+  {
+    id: 'regional-by-ato-region',
+    route: '/',
+    page: 'Regional Overview',
+    q: 'Break down 2024 transport commitments by region.',
+    expect: { dataset: 'crs_transport', kind: 'aggregate', metric: 'c', groupBy: ['recipient_ato_group'], filters: { yearMin: 2024, yearMax: 2024 } },
+  },
+  {
+    id: 'regional-by-ato-subregion',
+    route: '/',
+    page: 'Regional Overview',
+    q: 'Break down 2024 transport commitments by subregion.',
+    expect: { dataset: 'crs_transport', kind: 'aggregate', metric: 'c', groupBy: ['recipient_ato_subgroup'], filters: { yearMin: 2024, yearMax: 2024 } },
   },
   {
     id: 'regional-road-india-total',
@@ -643,7 +657,7 @@ const tests = [
     route: '/',
     page: 'Regional Overview',
     q: 'Which Pacific economies received the most transport commitments?',
-    expect: { dataset: 'crs_transport', kind: 'aggregate', metric: 'c', groupBy: ['recipient'], filters: { region: ['Oceania'], scope: ['economy'] } },
+    expect: { dataset: 'crs_transport', kind: 'aggregate', metric: 'c', groupBy: ['recipient'], filters: { recipient_ato_subgroup: ['Pacific'], scope: ['economy'] }, absentFilters: ['region'] },
   },
   {
     id: 'regional-mdb-rail-limitation',
