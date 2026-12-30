@@ -1,9 +1,12 @@
 import { createContext, ReactNode, useContext, useMemo, useState } from 'react';
-import { CRS_DONOR_OPTIONS, CRS_FACTS, CRS_MODE_OPTIONS, CRSFact } from '../data/crsData';
+import { CRS_DONOR_OPTIONS, CRS_FACTS, CRS_MODE_OPTIONS, CRS_YEAR_SERIES, CRSFact } from '../data/crsData';
 import { ATO_ECONOMIES } from '../data/atoEconomies';
 import { CRSFilters, CRS_SECTOR6_OPTIONS, isATOScopedRecipient, matchesCRSFilters } from '../utils/crsFiltering';
 
 export type { CRSFilters };
+
+export const CRS_FIRST_YEAR = CRS_YEAR_SERIES[0].year;
+export const CRS_LAST_YEAR = CRS_YEAR_SERIES[CRS_YEAR_SERIES.length - 1].year;
 
 type CRSFilterContextValue = {
   facts: CRSFact[];
@@ -21,8 +24,8 @@ export const DEFAULT_CRS_FILTERS: CRSFilters = {
   modes: [],
   flows: [],
   sectors: [],
-  yearMin: 1973,
-  yearMax: 2024,
+  yearMin: CRS_FIRST_YEAR,
+  yearMax: CRS_LAST_YEAR,
   measure: 'commitment_defl',
 };
 

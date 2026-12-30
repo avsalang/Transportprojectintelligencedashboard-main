@@ -1,3 +1,8 @@
+import { CRS_DECADE_STATS } from '../data/crsDecadeData';
+import { THEME_SUMMARIES } from '../data/themeData';
+
+const CUSTOM_THEME_LAST_YEAR = Math.max(...THEME_SUMMARIES.map((theme) => theme.yearMax ?? 0));
+
 const OVERVIEW_PARAGRAPHS = [
   'This dashboard provides a searchable overview of transport projects across countries, financing sources, transport modes, and policy themes. It is designed to help users explore where transport investments are taking place, what types of projects are being supported, and how these projects relate to wider development priorities such as connectivity, safety, climate resilience, urban mobility, and low-carbon transport.',
   'The dashboard brings project information into one place and allows users to move from a broad selection view to more detailed project-level information. Users can filter projects by country, region, year, project status, financing source, sector, and theme. The aim is to make transport project data easier to understand, compare, and use for planning, research, policy analysis, and investment dialogue.',
@@ -53,6 +58,10 @@ export function About() {
           <div className="space-y-8">
             <Section title="Overview" children={OVERVIEW_PARAGRAPHS} />
             <Section title="Scope and Limitations" children={SCOPE_PARAGRAPHS} />
+            <p className="text-[15px] leading-7 text-slate-600">
+              The main CRS views include the final December OECD releases for 2024 and 2025.
+              UN Decade tagging covers reporting through {CRS_DECADE_STATS.lastYear}. Custom themes cover reporting through {CUSTOM_THEME_LAST_YEAR}.
+            </p>
             <Section title="Disclaimer" children={DISCLAIMER_PARAGRAPHS} />
             <Section title="Acknowledgements" children={ACKNOWLEDGEMENTS_PARAGRAPHS} />
 
@@ -60,9 +69,9 @@ export function About() {
               <h2 className="text-xl font-semibold text-slate-900">Sources</h2>
               <div className="space-y-4 text-[15px] leading-7 text-slate-600 sm:text-justify">
                 <p>
-                  OECD. 2026. "OECD Data Explorer - CRS: Creditor Reporting System (Flows)." April 8.{' '}
+                  OECD. 2026. "OECD Data Explorer - CRS: Creditor Reporting System (Flows)."{' '}
                   <a
-                    href="https://data-explorer.oecd.org/vis?lc=en&df[ds]=DcdDisseminateFinalDMZ&df[id]=DSD_CRS%40DF_CRS&df[ag]=OECD.DCD.FSD&dq=ALLD.MNG.21020.100._T._T.D.Q._T..&to[TIME_PERIOD]=false&pd=2002%2C2024&vw=ov"
+                    href="https://data-explorer.oecd.org/s/4bb"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-medium text-sky-700 underline decoration-sky-300 underline-offset-4 hover:text-sky-900"

@@ -1,1 +1,132 @@
-{"version":1,"totalRecords":77571,"chunks":[{"id":1,"file":"data/crs-decade-records/chunk-001.json","count":4000,"sizeBytes":3115033},{"id":2,"file":"data/crs-decade-records/chunk-002.json","count":4000,"sizeBytes":3102091},{"id":3,"file":"data/crs-decade-records/chunk-003.json","count":4000,"sizeBytes":4103340},{"id":4,"file":"data/crs-decade-records/chunk-004.json","count":4000,"sizeBytes":4815169},{"id":5,"file":"data/crs-decade-records/chunk-005.json","count":4000,"sizeBytes":5080238},{"id":6,"file":"data/crs-decade-records/chunk-006.json","count":4000,"sizeBytes":4674938},{"id":7,"file":"data/crs-decade-records/chunk-007.json","count":4000,"sizeBytes":4232983},{"id":8,"file":"data/crs-decade-records/chunk-008.json","count":4000,"sizeBytes":4898052},{"id":9,"file":"data/crs-decade-records/chunk-009.json","count":4000,"sizeBytes":4288444},{"id":10,"file":"data/crs-decade-records/chunk-010.json","count":4000,"sizeBytes":4591855},{"id":11,"file":"data/crs-decade-records/chunk-011.json","count":4000,"sizeBytes":4032188},{"id":12,"file":"data/crs-decade-records/chunk-012.json","count":4000,"sizeBytes":3759576},{"id":13,"file":"data/crs-decade-records/chunk-013.json","count":4000,"sizeBytes":4100885},{"id":14,"file":"data/crs-decade-records/chunk-014.json","count":4000,"sizeBytes":4209105},{"id":15,"file":"data/crs-decade-records/chunk-015.json","count":4000,"sizeBytes":4261129},{"id":16,"file":"data/crs-decade-records/chunk-016.json","count":4000,"sizeBytes":4498408},{"id":17,"file":"data/crs-decade-records/chunk-017.json","count":4000,"sizeBytes":4567038},{"id":18,"file":"data/crs-decade-records/chunk-018.json","count":4000,"sizeBytes":4733256},{"id":19,"file":"data/crs-decade-records/chunk-019.json","count":4000,"sizeBytes":4584925},{"id":20,"file":"data/crs-decade-records/chunk-020.json","count":1571,"sizeBytes":2300078}]}
+{
+  "version": 1,
+  "totalRecords": 81969,
+  "chunks": [
+    {
+      "id": 1,
+      "file": "data/crs-decade-records/chunk-001.json",
+      "count": 4000,
+      "sizeBytes": 3115033
+    },
+    {
+      "id": 2,
+      "file": "data/crs-decade-records/chunk-002.json",
+      "count": 4000,
+      "sizeBytes": 3102091
+    },
+    {
+      "id": 3,
+      "file": "data/crs-decade-records/chunk-003.json",
+      "count": 4000,
+      "sizeBytes": 4103340
+    },
+    {
+      "id": 4,
+      "file": "data/crs-decade-records/chunk-004.json",
+      "count": 4000,
+      "sizeBytes": 4815169
+    },
+    {
+      "id": 5,
+      "file": "data/crs-decade-records/chunk-005.json",
+      "count": 4000,
+      "sizeBytes": 5081690
+    },
+    {
+      "id": 6,
+      "file": "data/crs-decade-records/chunk-006.json",
+      "count": 4000,
+      "sizeBytes": 4676390
+    },
+    {
+      "id": 7,
+      "file": "data/crs-decade-records/chunk-007.json",
+      "count": 4000,
+      "sizeBytes": 4235095
+    },
+    {
+      "id": 8,
+      "file": "data/crs-decade-records/chunk-008.json",
+      "count": 4000,
+      "sizeBytes": 4900380
+    },
+    {
+      "id": 9,
+      "file": "data/crs-decade-records/chunk-009.json",
+      "count": 4000,
+      "sizeBytes": 4290124
+    },
+    {
+      "id": 10,
+      "file": "data/crs-decade-records/chunk-010.json",
+      "count": 4000,
+      "sizeBytes": 4593463
+    },
+    {
+      "id": 11,
+      "file": "data/crs-decade-records/chunk-011.json",
+      "count": 4000,
+      "sizeBytes": 4034802
+    },
+    {
+      "id": 12,
+      "file": "data/crs-decade-records/chunk-012.json",
+      "count": 4000,
+      "sizeBytes": 3762024
+    },
+    {
+      "id": 13,
+      "file": "data/crs-decade-records/chunk-013.json",
+      "count": 4000,
+      "sizeBytes": 4103201
+    },
+    {
+      "id": 14,
+      "file": "data/crs-decade-records/chunk-014.json",
+      "count": 4000,
+      "sizeBytes": 4211486
+    },
+    {
+      "id": 15,
+      "file": "data/crs-decade-records/chunk-015.json",
+      "count": 4000,
+      "sizeBytes": 4263013
+    },
+    {
+      "id": 16,
+      "file": "data/crs-decade-records/chunk-016.json",
+      "count": 4000,
+      "sizeBytes": 4500544
+    },
+    {
+      "id": 17,
+      "file": "data/crs-decade-records/chunk-017.json",
+      "count": 4000,
+      "sizeBytes": 4569198
+    },
+    {
+      "id": 18,
+      "file": "data/crs-decade-records/chunk-018.json",
+      "count": 4000,
+      "sizeBytes": 4735306
+    },
+    {
+      "id": 19,
+      "file": "data/crs-decade-records/chunk-019.json",
+      "count": 4000,
+      "sizeBytes": 5090360
+    },
+    {
+      "id": 20,
+      "file": "data/crs-decade-records/chunk-020.json",
+      "count": 4000,
+      "sizeBytes": 5462812
+    },
+    {
+      "id": 21,
+      "file": "data/crs-decade-records/chunk-021.json",
+      "count": 1969,
+      "sizeBytes": 3213591
+    }
+  ]
+}

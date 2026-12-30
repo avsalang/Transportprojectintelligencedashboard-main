@@ -925,6 +925,7 @@ export function ThemeExplorer() {
           <p>
             The Themes page allows users to view information on bespoke transport themes. It shows how transport-related development finance is distributed across these themes or topics, and how support has changed over time.
           </p>
+          <p>Custom theme results cover reporting years through {GLOBAL_THEME_YEAR_MAX}.</p>
         </CRSPageIntro>
 
         <div className="sticky top-24 z-20 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">

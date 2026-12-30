@@ -17,7 +17,7 @@ import { CRSPageFilters } from '../components/CRSPageFilters';
 import { CRSPageIntro } from '../components/CRSPageIntro';
 import { ProjectRecordsTable, type ProjectRecordTableRecord } from '../components/ProjectRecordsTable';
 import { crsFmt } from '../data/crsData';
-import { CRSDecadeRecord, CRSDecadeRecordIndex, CRSDecadeThemeId, CRS_DECADE_THEMES } from '../data/crsDecadeData';
+import { CRSDecadeRecord, CRSDecadeRecordIndex, CRSDecadeThemeId, CRS_DECADE_STATS, CRS_DECADE_THEMES } from '../data/crsDecadeData';
 import { useCRSPageFilters } from '../context/CRSFilterContext';
 import {
   aggregateByTheme,
@@ -248,6 +248,7 @@ export function CRSDecade() {
           <p>
             This page provides a view of how transport-related development financing aligns with the focus areas of the UN Decade of Sustainable Transport. It allows users to explore projects through key sustainable transport themes, including access, safety, climate action, resilience, inclusion, and system efficiency.
           </p>
+          <p>UN Decade tagging covers reporting years through {CRS_DECADE_STATS.lastYear}.</p>
         </CRSPageIntro>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">

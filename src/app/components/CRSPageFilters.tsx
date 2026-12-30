@@ -3,7 +3,7 @@ import { CheckboxDropdown } from './CheckboxDropdown';
 import { YearRangeSelector } from './YearRangeSelector';
 import { BasisDropdown } from './BasisDropdown';
 import { CRSFilters } from '../utils/crsFiltering';
-import { useCRSFilters } from '../context/CRSFilterContext';
+import { CRS_FIRST_YEAR, CRS_LAST_YEAR, useCRSFilters } from '../context/CRSFilterContext';
 
 type FilterKey = 'year' | 'donor' | 'recipient' | 'mode' | 'flow' | 'sector' | 'basis';
 
@@ -23,8 +23,8 @@ export function CRSPageFilters({ filters, setFilters, resetFilters, enabled }: C
     filters.modes.length +
     filters.flows.length +
     filters.sectors.length +
-    (filters.yearMin > 1973 ? 1 : 0) +
-    (filters.yearMax < 2024 ? 1 : 0);
+    (filters.yearMin > CRS_FIRST_YEAR ? 1 : 0) +
+    (filters.yearMax < CRS_LAST_YEAR ? 1 : 0);
 
   const recipientOptionGroups = [
     {
@@ -59,8 +59,8 @@ export function CRSPageFilters({ filters, setFilters, resetFilters, enabled }: C
           <div className="xl:col-span-2">
             <YearRangeSelector
               label="Year"
-              min={1973}
-              max={2024}
+              min={CRS_FIRST_YEAR}
+              max={CRS_LAST_YEAR}
               yearMin={filters.yearMin}
               yearMax={filters.yearMax}
               onChange={(min, max) => setFilters((prev) => ({ ...prev, yearMin: min, yearMax: max }))}

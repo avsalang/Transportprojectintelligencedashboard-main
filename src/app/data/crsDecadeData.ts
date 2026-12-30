@@ -51,4 +51,9 @@ export interface CRSDecadeRecordIndex {
 }
 
 export const CRS_DECADE_THEMES = [{"id":"access_for_all","label":"Access for All"},{"id":"low_zero_carbon_resilient_environment","label":"Low-/Zero-Carbon, Resilient & Environmental"},{"id":"connectivity_logistics_efficiency","label":"Connectivity, Logistics & Efficiency"},{"id":"urban_mobility_liveable_cities","label":"Urban Mobility & Liveable Cities"},{"id":"safe_and_secure","label":"Safe & Secure Transport"},{"id":"science_technology_innovation","label":"Science, Technology & Innovation"}] as const;
-export const CRS_DECADE_STATS = {"recordCount":77571,"taggedRecordCount":44024,"themeCount":6};
+export const CRS_DECADE_STATS = {
+  "recordCount": 81969,
+  "taggedRecordCount": 46158,
+  "themeCount": 6,
+  "lastYear": 2025
+};
